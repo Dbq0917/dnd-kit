@@ -1,5 +1,5 @@
 import {batch, CleanupFunction, effect} from '@dnd-kit/state';
-import {Plugin} from '@dnd-kit/abstract';
+import {isCollisionTarget, Plugin} from '@dnd-kit/abstract';
 import {closestCorners} from '@dnd-kit/collision';
 import {
   DOMRectangle,
@@ -81,7 +81,7 @@ export class SortableKeyboardPlugin extends Plugin<DragDropManager> {
               const {id} = droppable;
 
               if (
-                !droppable.accepts(source) ||
+                !isCollisionTarget(droppable, source) ||
                 (id === target?.id && isSortable(droppable)) ||
                 !droppable.element
               ) {

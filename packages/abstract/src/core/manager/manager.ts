@@ -1,11 +1,9 @@
-import {effects, untracked} from '@dnd-kit/state';
-
 import type {Draggable, Droppable} from '../entities/index.ts';
 import {CollisionObserver, CollisionNotifier} from '../collision/index.ts';
 import type {Plugins, Plugin} from '../plugins/index.ts';
 import type {Sensor, Sensors} from '../sensors/index.ts';
 import type {Modifier, Modifiers} from '../modifiers/index.ts';
-import {descriptor} from '../plugins/utilities.ts';
+import {ModifierManager} from '../modifiers/manager.ts';
 
 import {DragActions} from './actions.ts';
 import {DragDropRegistry} from './registry.ts';
@@ -102,27 +100,13 @@ export class DragDropManager<T extends Draggable, U extends Droppable> {
     this.modifiers = modifiers;
     this.sensors = sensors;
 
+    const modifierManager = new ModifierManager<V>(this);
+    const cleanupModifiers = modifierManager.bind();
+
     const {destroy} = this;
 
-    const cleanup = effects(() => {
-      const currentModifiers = untracked(() => this.dragOperation.modifiers);
-      const managerModifiers = this.modifiers;
-
-      for (const modifier of currentModifiers) {
-        if (!managerModifiers.includes(modifier)) {
-          modifier.destroy();
-        }
-      }
-
-      this.dragOperation.modifiers =
-        this.dragOperation.source?.modifiers?.map((modifier) => {
-          const {plugin, options} = descriptor(modifier);
-          return new plugin(this, options);
-        }) ?? managerModifiers;
-    });
-
     this.destroy = () => {
-      cleanup();
+      cleanupModifiers();
       destroy();
     };
   }
@@ -188,8 +172,6 @@ export class DragDropManager<T extends Draggable, U extends Droppable> {
     if (!this.dragOperation.status.idle) {
       this.actions.stop({canceled: true});
     }
-
-    this.dragOperation.modifiers.forEach((modifier) => modifier.destroy());
 
     this.registry.destroy();
     this.collisionObserver.destroy();

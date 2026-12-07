@@ -22,11 +22,20 @@ export type {
 export {
   CollisionPriority,
   CollisionType,
+  getCollisionTargets,
+  isCollisionTarget,
+  resolveCollisionDetector,
+  detectCollisions,
+  orderCollisions,
   sortCollisions,
 } from './collision/index.ts';
-export type {Collision, CollisionDetector} from './collision/index.ts';
+export type {
+  Collision,
+  CollisionDetector,
+  CollisionTarget,
+} from './collision/index.ts';
 
-export {Modifier} from './modifiers/index.ts';
+export {Modifier, ModifierManager} from './modifiers/index.ts';
 export type {Modifiers, ModifierConstructor} from './modifiers/index.ts';
 
 export {Draggable, Droppable} from './entities/index.ts';

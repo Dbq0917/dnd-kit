@@ -4,8 +4,9 @@ import type {Coordinates} from '@dnd-kit/geometry';
 import type {DragDropManager} from '../manager/index.ts';
 import type {Draggable, Droppable} from '../entities/index.ts';
 import {Plugin} from '../plugins/index.ts';
-import type {Collision, CollisionDetector, Collisions} from './types.ts';
-import {sortCollisions} from './utilities.ts';
+import type {CollisionDetector, Collisions} from './types.ts';
+import {detectCollisions, orderCollisions} from './detection.ts';
+import {getCollisionTargets} from './targets.ts';
 
 const DEFAULT_VALUE: Collisions = [];
 
@@ -107,52 +108,22 @@ export class CollisionObserver<
       return DEFAULT_VALUE;
     }
 
-    const collisions: Collision[] = [];
-    const potentialTargets = [];
-
-    for (const entry of entries ?? registry.droppables) {
-      if (entry.disabled) {
-        continue;
-      }
-
-      if (source && !entry.accepts(source)) {
-        continue;
-      }
-
-      const detectCollision = collisionDetector ?? entry.collisionDetector;
-
-      if (!detectCollision) {
-        continue;
-      }
-
-      potentialTargets.push(entry);
-
-      // Force collisions to be recomputed when the shape changes
-      void entry.shape;
-
-      const collision = untracked(() =>
-        detectCollision({
-          droppable: entry,
-          dragOperation,
-        })
-      );
-
-      if (collision) {
-        if (entry.collisionPriority != null) {
-          collision.priority = entry.collisionPriority;
-        }
-
-        collisions.push(collision);
-      }
-    }
+    // Step 1: decide which droppables participate and which detector each one uses.
+    const potentialTargets = getCollisionTargets(
+      entries ?? registry.droppables,
+      source,
+      collisionDetector
+    );
 
     if (potentialTargets.length === 0) {
       return DEFAULT_VALUE;
     }
 
-    collisions.sort(sortCollisions);
+    // Step 2: run every target's detector.
+    const collisions = detectCollisions(potentialTargets, dragOperation);
 
-    return collisions;
+    // Step 3: order the results by priority.
+    return orderCollisions(collisions);
   }
 
   /**
